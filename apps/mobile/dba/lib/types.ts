@@ -109,6 +109,47 @@ export interface Me {
   role: ProfileRole;
   tenantId: string | null;
   tenant: Tenant | null;
+  /**
+   * When the caller asked for their account to be deleted; null if they haven't.
+   * Optional because older API deploys don't send it — treat undefined as null.
+   */
+  deletionRequestedAt?: string | null;
+  /**
+   * True when another account also writes for the caller's site, so deleting
+   * this account keeps the site. Older API deploys don't send it — treat
+   * undefined as false.
+   */
+  siteShared?: boolean;
+}
+
+/** A pending account-deletion request, as listed to admins. */
+export interface DeletionRequest {
+  /** The Supabase auth user id (= profiles.id). */
+  userId: string;
+  /** From auth.users; null if the login is already gone. */
+  email: string | null;
+  role: ProfileRole;
+  requestedAt: string;
+  /** requestedAt + DELETION_GRACE_DAYS. */
+  dueBy: string;
+  /** The site linked to this account, if any. */
+  tenant: { id: string; slug: string; displayName: string; workCount: number } | null;
+  /** True when another account also writes for that site, so completing keeps the site. */
+  siteShared: boolean;
+}
+
+/** Response of the writer's own request/cancel calls. */
+export interface DeletionStatus {
+  deletionRequestedAt: string | null;
+  dueBy: string | null;
+}
+
+/** Response of an admin completing a deletion request. */
+export interface DeletionResult {
+  ok: true;
+  deletedSite: boolean;
+  removedImages: number;
+  removedApplications: number;
 }
 
 /** GET/POST /works/:id/claps */
@@ -140,6 +181,12 @@ export const WORK_LANGS: WorkLang[] = ['en', 'te'];
 export const THEME_PRESETS: ThemePreset[] = ['ivory', 'ink', 'sage', 'sand', 'plum'];
 export const SLUG_REGEX = /^[a-z][a-z0-9-]{1,30}$/;
 export const MAX_CLAPS_PER_READER = 50;
+
+/**
+ * How long an admin has to complete an account-deletion request. The app, the web
+ * dashboard and the public /delete-account page all promise this many days.
+ */
+export const DELETION_GRACE_DAYS = 7;
 
 export const GENRE_LABELS: Record<WorkType, string> = {
   poem: 'Poetry',

@@ -10,11 +10,12 @@ import { ScreenScroll } from '@/components/screen';
 import { TabSafeArea } from '@/components/tab-stack';
 import { Segmented } from '@/components/segmented';
 import { ChangePassword } from '@/components/settings/change-password';
+import { DeleteAccount } from '@/components/settings/delete-account';
 import { AccentSwatches } from '@/components/studio/accent-swatches';
 import { ThemedText } from '@/components/themed-text';
 import { FONTS, MOTION, SPACE } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { PRIVACY_URL, SITE_DOMAIN, SITE_URL, TERMS_URL } from '@/lib/api';
+import { PRIVACY_URL, SITE_DOMAIN, SITE_URL, SUPPORT_URL, TERMS_URL } from '@/lib/api';
 import type { Appearance } from '@/lib/prefs';
 import { FLEURON } from '@/lib/types';
 import { usePreferences } from '@/src/PreferencesProvider';
@@ -95,6 +96,7 @@ export default function SettingsScreen() {
                   </ThemedText>
                 </ThemedText>
                 <ChangePassword />
+                <DeleteAccount />
                 <GlassButton
                   label="Sign out"
                   variant="danger"
@@ -117,6 +119,7 @@ export default function SettingsScreen() {
             <ThemedText>Darbha — a legacy of writers, travellers &amp; narrators.</ThemedText>
             <View>
               <LinkRow label={SITE_DOMAIN} onPress={() => open(SITE_URL)} a11y={`Open ${SITE_DOMAIN} in the browser`} />
+              <LinkRow label="Help & support" onPress={() => open(SUPPORT_URL)} />
               <LinkRow label="Privacy policy" onPress={() => open(PRIVACY_URL)} />
               <LinkRow label="Terms & conditions" onPress={() => open(TERMS_URL)} />
             </View>

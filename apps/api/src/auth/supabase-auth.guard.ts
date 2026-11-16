@@ -14,6 +14,8 @@ export interface AuthUser {
   email?: string;
   role: ProfileRole;
   tenantId: string | null;
+  /** Set while the person has a pending account-deletion request. */
+  deletionRequestedAt: Date | null;
 }
 
 export interface AuthedRequest extends Request {
@@ -46,6 +48,7 @@ export class SupabaseAuthGuard implements CanActivate {
       email: typeof payload.email === "string" ? payload.email : undefined,
       role: profile.role,
       tenantId: profile.tenantId,
+      deletionRequestedAt: profile.deletionRequestedAt,
     };
     return true;
   }

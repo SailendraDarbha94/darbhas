@@ -119,7 +119,13 @@ or so of saving.
 - **Sites** (admin) — theme presets, gallery visibility, and **Invite writer**: emails a
   set-your-password invite for an existing site (how seeded sites like Phanindra's get
   their writer onboarded), with the same safeguards as approval invites.
-- **Settings** — change your password (current password required).
+- **Deletions** (admin) — account deletion requests from the app's or the dashboard's
+  Settings, oldest first; complete each within 7 days (overdue ones show in red, and the
+  Overview shows a notice while any are waiting). Completing removes the login, their
+  photos, their site (unless another writer shares it), their application and profile.
+  The last admin can't be deleted.
+- **Settings** — change your password (current password required), and **Delete account**:
+  request deletion (an admin completes it within 7 days) or cancel a pending request.
 - My Site also offers a curated Google-font picker for a site's Latin text
   (whitelisted families only; Telugu always renders in Noto Serif Telugu).
 - Every action confirms or fails via glass toasts (top right).
@@ -169,8 +175,9 @@ Cloud Run domain mapping (`gcloud beta run domain-mappings create --service darb
 --domain api.darbha.info`) — requires the domain verified in Search Console under the
 same Google account.
 
-For approval invite emails, also store the Supabase service-role key as a secret and
-mount it (plus allow the redirect):
+For approval invite emails and for completing account deletions (without it, Delete
+account returns 503), also store the Supabase service-role key as a secret and mount it
+(plus allow the redirect):
 
 ```bash
 # copy the key in Supabase first; it's read from the clipboard, never shown,
@@ -192,7 +199,32 @@ Then in Supabase **Auth → URL Configuration → Redirect URLs** add
 the redirect to `https://<SITE_DOMAIN>/welcome`) and allow-list that localhost URL too.
 
 Note the deploy asymmetry: the web app auto-deploys on every push to `main` (Vercel),
-but the API is deployed manually with the two commands above.
+but the API is deployed manually. The `gcloud run deploy` above is for creating the
+service: its `--set-secrets` / `--set-env-vars` remove every secret and variable already
+there, so running it again would unmount `SUPABASE_SERVICE_ROLE_KEY` (invites fail, Delete
+account returns 503). To redeploy, build as above and pass only the new image — the new
+revision keeps the existing secrets and env vars:
+
+```bash
+gcloud builds submit --config cloudbuild.yaml --substitutions=_TAG=$(git rev-parse --short HEAD) .
+gcloud run deploy darbha-api --region asia-southeast1 \
+  --image asia-south1-docker.pkg.dev/PROJECT/darbha/api:TAG
+```
+
+Change one value later with `--update-env-vars` / `--update-secrets`, never the `--set-*`
+flags.
+
+Because a push to `main` ships the web at once, a change that spans the database, the
+API and the web (account deletion, migration `0005_account_deletion`, is one) goes out
+in this order, pushing to `main` last:
+
+1. Run the migration: `pnpm --filter @darbha/db migrate:deploy` (the new API reads the
+   new column and fails without it).
+2. Build and deploy the API as above.
+3. Push the web commit to `main`.
+
+Pushed early, the web calls routes the old API doesn't have: Settings falls back to the
+email route, but the admin Deletions page just shows the API's 404.
 
 ### 3. Web -> Vercel
 
@@ -212,7 +244,7 @@ but the API is deployed manually with the two commands above.
 | --- | --- | --- | --- |
 | GET | `/tenants` | public | Active tenants (gallery cards) |
 | GET | `/tenants/:slug` | public | Tenant + published works (subdomains) |
-| GET | `/tenants/me` | signed-in | Caller's role + own tenant (drives the dashboard) |
+| GET | `/tenants/me` | signed-in | Caller's role + own tenant + `siteShared` (another account has the same site) + `deletionRequestedAt` (ISO or null; drives the dashboard) |
 | GET | `/tenants/all` | admin | Every tenant incl. hidden |
 | POST/PATCH/DELETE | `/tenants` | admin (writers may PATCH their own) | Manage sites |
 | GET/POST/PATCH/DELETE | `/works` | writer/admin | CRUD works (writers scoped to their tenant) |
@@ -221,4 +253,7 @@ but the API is deployed manually with the two commands above.
 | GET | `/feed?days=30` | public | Works published recently, across writers (the app's home feed) |
 | POST | `/applications` | public | Apply for a subdomain |
 | GET / PATCH | `/applications` | admin | Review; approving creates the tenant |
+| POST / DELETE | `/account/deletion-request` | signed-in | Ask for / cancel deletion of your own account (an admin completes it within 7 days) |
+| GET | `/account/deletion-requests` | admin | Pending deletion requests, oldest first |
+| POST | `/account/deletion-requests/:userId/complete` | admin | Delete the login, their photos, their site (unless another writer shares it), their application and profile; an admin can't complete their own request |
 | GET | `/health` | public | Liveness |

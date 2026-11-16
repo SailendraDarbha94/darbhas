@@ -22,9 +22,10 @@ import { SkeletonLine } from '@/components/work-card';
 import { FONTS, MOTION, paletteFor, RADIUS, SPACE, type WriterPalette } from '@/constants/theme';
 import { peekTenant, peekWork, useTenant } from '@/hooks/use-public-data';
 import { useBrowseWriters } from '@/hooks/use-browse-writers';
-import { ApiError, isOffline, SITE_DOMAIN, workUrl } from '@/lib/api';
+import { ApiError, CONTACT_EMAIL, isOffline, SITE_DOMAIN, workUrl } from '@/lib/api';
 import { readerRoutes, type ReaderTab } from '@/lib/reader-routes';
 import { formatDate, GENRE_GLYPHS, GENRE_LABELS, GENRE_NOUNS, type Work } from '@/lib/types';
+import { useToast } from '@/src/ToastProvider';
 
 const PILL_HEIGHT = 44;
 
@@ -96,6 +97,7 @@ export function WorkScreen({ tab }: { tab: ReaderTab }) {
   const focused = useIsFocused();
   const routes = readerRoutes(tab);
   const browseWriters = useBrowseWriters();
+  const toast = useToast();
 
   const tenant = useTenant(slug);
   // A feed card tapped before the writer's page has loaded still opens instantly from the cache.
@@ -119,6 +121,18 @@ export function WorkScreen({ tab }: { tab: ReaderTab }) {
       );
     } catch {
       // The reader dismissed the sheet, or the platform has none; nothing to do.
+    }
+  };
+
+  // A reader who finds something wrong with a piece writes to the family, with the work named.
+  const report = async () => {
+    if (!work || !url) return;
+    const subject = encodeURIComponent(`Report: ${work.title}`);
+    const body = encodeURIComponent(`About ${url}\n\n`);
+    try {
+      await Linking.openURL(`mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`);
+    } catch {
+      toast.error(`Couldn't open Mail on this phone. Write to ${CONTACT_EMAIL} and name the work.`);
     }
   };
 
@@ -308,6 +322,17 @@ export function WorkScreen({ tab }: { tab: ReaderTab }) {
           style={styles.share}
           accessibilityLabel={`Share ${work.title}`}
         />
+        <Pressable
+          onPress={() => void report()}
+          accessibilityRole="link"
+          accessibilityLabel={`Report a concern about ${work.title}`}
+          hitSlop={8}
+          style={({ pressed }) => [styles.report, { opacity: pressed ? 0.6 : 1 }]}
+        >
+          <ThemedText color={palette.muted} style={styles.reportText}>
+            Report a concern
+          </ThemedText>
+        </Pressable>
       </Animated.View>
     );
   }
@@ -363,5 +388,7 @@ const styles = StyleSheet.create({
   navCard: { padding: SPACE[4], borderRadius: RADIUS.md, gap: 4, minHeight: 88, flex: 1 },
   navTitle: { fontSize: 17, lineHeight: 24 },
   share: { alignSelf: 'center', marginTop: SPACE[3] },
+  report: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACE[3] },
+  reportText: { fontSize: 14, lineHeight: 20, textAlign: 'center', textDecorationLine: 'underline' },
   stateWrap: { paddingTop: SPACE[8] },
 });

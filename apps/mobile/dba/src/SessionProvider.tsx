@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -37,6 +38,15 @@ function isAuthFailure(e: unknown): boolean {
   return e instanceof ApiError && (e.status === 401 || e.status === 403);
 }
 
+/** GET /tenants/me: the profile, null if the token was rejected, undefined if the API couldn't say. */
+async function loadMe(token: string): Promise<Me | null | undefined> {
+  try {
+    return await adminApi.me(token);
+  } catch (e) {
+    return isAuthFailure(e) ? null : undefined;
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const configured = isSupabaseConfigured();
   const [session, setSession] = useState<Session | null>(null);
@@ -44,6 +54,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Fetched for the current token; exposed as null whenever there is no token,
   // and cleared on sign-out so the next account never inherits this role.
   const [meState, setMe] = useState<Me | null>(null);
+  // Every /tenants/me fetch takes the next number, and a reply may set `me`
+  // only if it is newer than the last reply that did: a slow reply can't
+  // overwrite a fresher profile, and a newer fetch that fails leaves an older
+  // answer in place. Signing out moves both past every fetch still on its way.
+  const meRequest = useRef(0);
+  const meApplied = useRef(0);
 
   useEffect(() => {
     if (!configured) return;
@@ -54,7 +70,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
-      if (!next) setMe(null);
+      if (!next) {
+        meApplied.current = ++meRequest.current;
+        setMe(null);
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, [configured]);
@@ -62,33 +81,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const token = session?.access_token ?? null;
   const me = token ? meState : null;
 
+  /** Sets `me` from reply `id`, unless the API couldn't say or a newer reply already did. */
+  const applyMe = useCallback((id: number, next: Me | null | undefined) => {
+    if (next === undefined || id <= meApplied.current) return;
+    meApplied.current = id;
+    setMe(next);
+  }, []);
+
   const refreshMe = useCallback(async () => {
     if (!token) {
+      meApplied.current = ++meRequest.current;
       setMe(null);
       return;
     }
-    try {
-      setMe(await adminApi.me(token));
-    } catch (e) {
-      if (isAuthFailure(e)) setMe(null);
-    }
-  }, [token]);
+    const id = ++meRequest.current;
+    applyMe(id, await loadMe(token));
+  }, [token, applyMe]);
 
   useEffect(() => {
     if (!token) return;
-    let cancelled = false;
-    adminApi
-      .me(token)
-      .then((m) => {
-        if (!cancelled) setMe(m);
-      })
-      .catch((e: unknown) => {
-        if (!cancelled && isAuthFailure(e)) setMe(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
+    const id = ++meRequest.current;
+    void loadMe(token).then((next) => applyMe(id, next));
+  }, [token, applyMe]);
 
   const value = useMemo<SessionValue>(
     () => ({

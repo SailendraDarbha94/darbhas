@@ -154,7 +154,7 @@ a.glass-btn {
   }
 }
 
-/* ---- Legal pages (privacy / terms) prose ---- */
+/* ---- Legal and help pages (privacy / terms / support / delete-account) prose ---- */
 
 .legal-prose {
   line-height: 1.75;
@@ -191,6 +191,17 @@ a.glass-btn {
 }
 
 .legal-prose strong {
+  color: #2b2620;
+}
+
+/* The darker accent keeps inline links at AA contrast on the glass panel. */
+.legal-prose a {
+  color: #9a6233;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-prose a:hover {
   color: #2b2620;
 }
 
@@ -273,6 +284,23 @@ a.glass-btn {
 
 .work-body a:hover {
   text-decoration-thickness: 2px;
+}
+
+/* "Report a concern" under a work: quiet, but still reads as a link in any palette. */
+.work-report {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.work-report:hover {
+  text-decoration-thickness: 2px;
+}
+
+.work-report:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
 /* Telugu content: Noto Serif Telugu with generous line height for stacked glyphs. */

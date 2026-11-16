@@ -1,6 +1,9 @@
 import type {
   Application,
   ClapState,
+  DeletionRequest,
+  DeletionResult,
+  DeletionStatus,
   FeedWork,
   InviteResult,
   Me,
@@ -19,6 +22,10 @@ export const FEATURED_SLUG = 'baburao';
 export const SITE_URL = `https://${SITE_DOMAIN}`;
 export const PRIVACY_URL = `${SITE_URL}/privacy`;
 export const TERMS_URL = `${SITE_URL}/terms`;
+export const SUPPORT_URL = `${SITE_URL}/support`;
+export const DELETE_ACCOUNT_URL = `${SITE_URL}/delete-account`;
+/** The one public contact address (owner-approved), the same one the website lists. */
+export const CONTACT_EMAIL = 'sailendra.darbha@gmail.com';
 export function tenantUrl(slug: string): string {
   return `https://${slug}.${SITE_DOMAIN}`;
 }
@@ -191,4 +198,20 @@ export const adminApi = {
     }),
   deleteWork: (token: string, id: string) =>
     request<{ ok: boolean }>(`/works/${id}`, { method: 'DELETE', headers: authHeaders(token) }),
+
+  /** The caller asks for their own account to be deleted; repeating it keeps the first date. */
+  requestDeletion: (token: string) =>
+    request<DeletionStatus>('/account/deletion-request', { method: 'POST', headers: authHeaders(token) }),
+  /** The caller changes their mind; both fields come back null. */
+  cancelDeletion: (token: string) =>
+    request<DeletionStatus>('/account/deletion-request', { method: 'DELETE', headers: authHeaders(token) }),
+  /** Admin: every pending request, oldest first. */
+  listDeletionRequests: (token: string) =>
+    request<DeletionRequest[]>('/account/deletion-requests', { headers: authHeaders(token) }),
+  /** Admin: delete the account (and its site, unless another writer shares it). */
+  completeDeletion: (token: string, userId: string) =>
+    request<DeletionResult>(`/account/deletion-requests/${userId}/complete`, {
+      method: 'POST',
+      headers: authHeaders(token),
+    }),
 };

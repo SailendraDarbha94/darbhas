@@ -103,6 +103,44 @@ export interface Profile {
   role: ProfileRole;
   tenantId: string | null;
   createdAt: string;
+  /** When the person asked for their account to be deleted; null if they haven't. */
+  deletionRequestedAt: string | null;
+}
+
+/**
+ * How long an admin has to complete an account-deletion request. The app, the web
+ * dashboard and the public /delete-account page all promise this many days.
+ */
+export const DELETION_GRACE_DAYS = 7;
+
+/** A pending account-deletion request, as listed to admins. */
+export interface DeletionRequest {
+  /** The Supabase auth user id (= profiles.id). */
+  userId: string;
+  /** From auth.users; null if the login is already gone. */
+  email: string | null;
+  role: ProfileRole;
+  requestedAt: string;
+  /** requestedAt + DELETION_GRACE_DAYS. */
+  dueBy: string;
+  /** The site linked to this account, if any. */
+  tenant: { id: string; slug: string; displayName: string; workCount: number } | null;
+  /** True when another account also writes for that site, so completing keeps the site. */
+  siteShared: boolean;
+}
+
+/** Response of the writer's own request/cancel calls. */
+export interface DeletionStatus {
+  deletionRequestedAt: string | null;
+  dueBy: string | null;
+}
+
+/** Response of an admin completing a deletion request. */
+export interface DeletionResult {
+  ok: true;
+  deletedSite: boolean;
+  removedImages: number;
+  removedApplications: number;
 }
 
 /** Tenant plus its published works, as served to subdomain pages. */

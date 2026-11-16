@@ -35,10 +35,10 @@ For a phone on the same Wi-Fi, set `EXPO_PUBLIC_API_URL` in `.env` to your machi
   Life, works) → a work (body, claps, previous/next).
 - **Studio** — sign in with your writer login. Works (write, edit, publish, delete, cover
   photos, Markdown help + preview), My Site (identity, photo, theme, font, Life profile).
-  Admins also get Applications (approve → site + invite email) and Sites (theme, visibility,
-  invite a writer).
+  Admins also get Applications (approve → site + invite email), Sites (theme, visibility,
+  invite a writer) and Deletion requests (complete an account deletion).
 - **Settings** — appearance (system / light / dark, three accents), account (change password,
-  sign out), legal links.
+  delete my account, sign out), help & support and legal links.
 
 ## Structure
 

@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { Application, Work } from "@darbha/types";
+import type { Application, DeletionRequest, Work } from "@darbha/types";
+import { DELETION_GRACE_DAYS } from "@darbha/types";
 import { adminApi } from "@/lib/api";
 import { useSession } from "./session";
 
 export default function AdminOverview() {
-  const { token } = useSession();
+  const { token, me } = useSession();
   const [pending, setPending] = useState<Application[] | null>(null);
   const [works, setWorks] = useState<Work[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(true);
+  const [deletions, setDeletions] = useState<DeletionRequest[] | null>(null);
+  const meIsAdmin = me?.role === "admin";
 
   useEffect(() => {
     if (!token) return;
@@ -24,12 +27,44 @@ export default function AdminOverview() {
       .catch(() => setWorks([]));
   }, [token]);
 
+  // Only admins can see (and complete) deletion requests; a failure just hides the notice.
+  useEffect(() => {
+    if (!token || !meIsAdmin) return;
+    adminApi
+      .listDeletionRequests(token)
+      .then(setDeletions)
+      .catch(() => setDeletions(null));
+  }, [token, meIsAdmin]);
+
   const drafts = works?.filter((w) => !w.published).length ?? 0;
   const published = works?.filter((w) => w.published).length ?? 0;
+  const waiting = meIsAdmin ? (deletions?.length ?? 0) : 0;
+  const overdue = deletions?.filter((d) => new Date(d.dueBy).getTime() < Date.now()).length ?? 0;
 
   return (
     <div>
       <h1 className="font-[family-name:var(--font-serif)] text-3xl">Overview</h1>
+
+      {waiting > 0 ? (
+        <Link
+          href="/admin/deletions"
+          className="mt-6 block rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-900 transition hover:shadow-md"
+        >
+          <span className="block font-semibold">
+            {waiting} account deletion {waiting === 1 ? "request" : "requests"} waiting
+          </span>
+          <span className="mt-1 block text-sm text-amber-800">
+            Complete each within {DELETION_GRACE_DAYS} days of the request
+            {overdue > 0 ? (
+              <>
+                {" "}
+                — <span className="font-semibold text-red-700">{overdue} overdue</span>
+              </>
+            ) : null}
+            . Review &rarr;
+          </span>
+        </Link>
+      ) : null}
 
       <div className="mt-8 grid gap-5 sm:grid-cols-3">
         <Link

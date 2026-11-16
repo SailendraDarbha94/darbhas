@@ -29,12 +29,26 @@ export class TenantsService {
     return this.prisma.client.tenant.findMany({ orderBy: { createdAt: "asc" } });
   }
 
-  /** The caller's own role and tenant — how a writer's dashboard finds their site. */
+  /**
+   * The caller's own role and tenant — how a writer's dashboard finds their
+   * site — plus whether they've asked for their account to be deleted, and
+   * whether another account shares their site (so deleting theirs keeps it).
+   */
   async getMine(user: AuthUser) {
-    const tenant = user.tenantId
-      ? await this.prisma.client.tenant.findUnique({ where: { id: user.tenantId } })
-      : null;
-    return { role: user.role, tenantId: user.tenantId, tenant };
+    const db = this.prisma.client;
+    const [tenant, others] = user.tenantId
+      ? await Promise.all([
+          db.tenant.findUnique({ where: { id: user.tenantId } }),
+          db.profile.count({ where: { tenantId: user.tenantId, id: { not: user.id } } }),
+        ])
+      : [null, 0];
+    return {
+      role: user.role,
+      tenantId: user.tenantId,
+      tenant,
+      siteShared: others > 0,
+      deletionRequestedAt: user.deletionRequestedAt?.toISOString() ?? null,
+    };
   }
 
   async getBySlugWithWorks(slug: string) {

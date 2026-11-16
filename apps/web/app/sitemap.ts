@@ -47,6 +47,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "yearly" as const,
         priority: 0.3,
       },
+      {
+        url: `${apexUrl()}/support`,
+        lastModified: new Date(),
+        changeFrequency: "yearly" as const,
+        priority: 0.3,
+      },
+      {
+        url: `${apexUrl()}/delete-account`,
+        lastModified: new Date(),
+        changeFrequency: "yearly" as const,
+        priority: 0.3,
+      },
       ...tenants.map((t) => ({
         url: tenantUrl(t.slug),
         lastModified: new Date(t.updatedAt),

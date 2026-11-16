@@ -1,6 +1,9 @@
 import type {
   Application,
   ClapState,
+  DeletionRequest,
+  DeletionResult,
+  DeletionStatus,
   InviteResult,
   ProfileRole,
   Tenant,
@@ -13,6 +16,16 @@ export interface Me {
   role: ProfileRole;
   tenantId: string | null;
   tenant: Tenant | null;
+  /**
+   * When the caller asked for their account to be deleted (ISO); null if they
+   * haven't. Optional because an API from before account deletion omits it.
+   */
+  deletionRequestedAt?: string | null;
+  /**
+   * True when another account shares the caller's site, so deleting theirs
+   * keeps it. Optional because an older API omits it; treat missing as false.
+   */
+  siteShared?: boolean;
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4400/v1";
@@ -114,6 +127,30 @@ export const adminApi = {
     }),
   deleteWork: (token: string, id: string) =>
     request<{ ok: boolean }>(`/works/${id}`, { method: "DELETE", headers: authHeaders(token) }),
+  /** Ask for the caller's own account to be deleted. Idempotent: keeps the first request's date. */
+  requestDeletion: (token: string) =>
+    request<DeletionStatus>("/account/deletion-request", {
+      method: "POST",
+      headers: authHeaders(token),
+    }),
+  /** Withdraw the caller's own pending request (both fields come back null). */
+  cancelDeletion: (token: string) =>
+    request<DeletionStatus>("/account/deletion-request", {
+      method: "DELETE",
+      headers: authHeaders(token),
+    }),
+  /** Admin: every pending request, oldest first. */
+  listDeletionRequests: (token: string) =>
+    request<DeletionRequest[]>("/account/deletion-requests", {
+      headers: authHeaders(token),
+      cache: "no-store",
+    }),
+  /** Admin: delete the account (login, photos, application, and the site unless shared). */
+  completeDeletion: (token: string, userId: string) =>
+    request<DeletionResult>(`/account/deletion-requests/${userId}/complete`, {
+      method: "POST",
+      headers: authHeaders(token),
+    }),
 };
 
 /** PATCH /applications/:id — rejection returns just the application. */

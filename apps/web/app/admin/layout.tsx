@@ -54,6 +54,9 @@ function Chrome({ children }: { children: React.ReactNode }) {
               <Link href="/admin/tenants" className="text-sm hover:text-[#b0713b]">
                 Sites
               </Link>
+              <Link href="/admin/deletions" className="text-sm hover:text-[#b0713b]">
+                Deletions
+              </Link>
             </>
           ) : null}
           <button

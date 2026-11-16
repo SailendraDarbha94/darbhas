@@ -127,6 +127,9 @@ model Profile {
   role      ProfileRole @default(writer)
   tenantId  String?     @map("tenant_id") @db.Uuid
   createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Set when the person asks for their account to be deleted (app Settings or web
+  /// dashboard); an admin completes it within DELETION_GRACE_DAYS. Null = no request.
+  deletionRequestedAt DateTime? @map("deletion_requested_at") @db.Timestamptz(6)
 
   tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
 

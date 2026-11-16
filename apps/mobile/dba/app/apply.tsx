@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { GlassButton } from '@/components/glass-button';
 import { GlassCard } from '@/components/glass-card';
@@ -11,8 +11,9 @@ import { TagPill } from '@/components/tag-pill';
 import { ThemedText } from '@/components/themed-text';
 import { FONTS, SPACE } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { ApiError, SITE_DOMAIN, submitApplication } from '@/lib/api';
+import { ApiError, PRIVACY_URL, SITE_DOMAIN, submitApplication } from '@/lib/api';
 import { GENRE_LABELS, SLUG_REGEX, WORK_TYPES, type WorkType } from '@/lib/types';
+import { useToast } from '@/src/ToastProvider';
 
 /** Same rules as the website's form: 7–20 digits; spaces, dashes, brackets and a leading + are fine. */
 const PHONE_REGEX = /^(?=(?:[^0-9]*[0-9]){7})\+?[0-9()\-][0-9()\s\-]{5,18}[0-9()\-]$/;
@@ -48,6 +49,7 @@ function validate(f: Fields): Errors {
 export default function ApplyScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
+  const toast = useToast();
 
   const [fields, setFields] = useState<Fields>({
     firstName: '',
@@ -256,6 +258,22 @@ export default function ApplyScreen() {
             </ThemedText>
           ) : null}
 
+          <View style={styles.privacy}>
+            <ThemedText type="muted" style={styles.privacyText}>
+              We use these details only to review your application.
+            </ThemedText>
+            <Pressable
+              onPress={() => Linking.openURL(PRIVACY_URL).catch(() => toast.error("Couldn't open that link on this phone."))}
+              accessibilityRole="link"
+              accessibilityLabel="Privacy policy"
+              style={({ pressed }) => [styles.privacyLink, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <ThemedText type="link" style={styles.privacyText}>
+                Privacy policy ↗︎
+              </ThemedText>
+            </Pressable>
+          </View>
+
           <GlassButton
             label={state === 'submitting' ? 'Sending...' : 'Apply for your subdomain'}
             onPress={() => void submit()}
@@ -282,4 +300,7 @@ const styles = StyleSheet.create({
   genreHit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 2 },
   doneBody: { fontSize: 15, lineHeight: 23 },
   submitError: { fontSize: 14, lineHeight: 20 },
+  privacy: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: SPACE[2] },
+  privacyText: { fontSize: 14, lineHeight: 20 },
+  privacyLink: { minHeight: 44, justifyContent: 'center' },
 });

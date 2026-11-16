@@ -22,6 +22,7 @@ const ROUTES = {
   site: '/studio/site' as Href,
   applications: '/studio/applications' as Href,
   sites: '/studio/sites' as Href,
+  deletions: '/studio/deletions' as Href,
 };
 
 const UNLINKED_COPY =
@@ -29,7 +30,8 @@ const UNLINKED_COPY =
 
 /**
  * The signed-in studio: counts, the one big button, and the sections the
- * web admin lists in its nav (Applications and Sites only for admins).
+ * web admin lists in its nav (Applications, Sites and Deletion requests only
+ * for admins).
  */
 export function Overview() {
   const { token, me, isAdmin, session, signOut, refreshMe } = useSession();
@@ -39,6 +41,8 @@ export function Overview() {
 
   const [works, setWorks] = useState<WorkRow[] | null>(null);
   const [pending, setPending] = useState<Application[] | null>(null);
+  // Accounts waiting to be deleted (admins); null when unknown.
+  const [deletions, setDeletions] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,12 +52,20 @@ export function Overview() {
     if (!token) return;
     setError(null);
     try {
-      const [w, p] = await Promise.all([
+      const [w, p, d] = await Promise.all([
         adminApi.listWorks(token),
         isAdmin ? adminApi.listApplications(token, 'pending') : Promise.resolve<Application[] | null>(null),
+        // Only a count for the nav row — if this one call fails, the row just goes without it.
+        isAdmin
+          ? adminApi.listDeletionRequests(token).then(
+              (list) => list.length,
+              () => null,
+            )
+          : Promise.resolve<number | null>(null),
       ]);
       setWorks(w);
       setPending(p);
+      setDeletions(d);
       setOffline(false);
     } catch (e) {
       setOffline(isOffline(e));
@@ -181,6 +193,17 @@ export function Overview() {
                 title="Sites"
                 detail="Every writer’s corner, visible or hidden"
                 onPress={() => router.push(ROUTES.sites)}
+              />
+              <NavRow
+                title="Deletion requests"
+                detail={
+                  deletions === null
+                    ? 'Accounts their owners asked to delete'
+                    : deletions === 0
+                      ? 'No one waiting'
+                      : `${deletions} waiting to be deleted`
+                }
+                onPress={() => router.push(ROUTES.deletions)}
                 last
               />
             </>

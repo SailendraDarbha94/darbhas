@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import type { TenantTheme } from "@darbha/types";
 import { GENRE_LABELS, fontFamilyFor, formatDate, glassStyle, paletteFor, type Palette } from "@darbha/ui";
 import { ApiError, getTenantBySlug } from "@/lib/api";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { tenantUrl } from "@/lib/tenant-host";
 import { TenantFontLinks } from "@/components/tenant-font-links";
@@ -130,12 +131,18 @@ export default async function WorkPage(props: Props) {
   const prev = index > 0 ? siblings[index - 1] : null;
   const next = index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : null;
 
+  const url = `${tenantUrl(slug)}/works/${id}`;
+  // Readers' way to flag a work; the email names it so the report stands alone.
+  const reportHref =
+    `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Report: ${work.title}`)}` +
+    `&body=${encodeURIComponent(`Work: ${url}\r\n\r\nWhat's the concern?\r\n`)}`;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
     name: work.title,
     headline: work.title,
-    url: `${tenantUrl(slug)}/works/${id}`,
+    url,
     inLanguage: work.lang,
     ...(work.publishedAt ? { datePublished: work.publishedAt } : {}),
     ...(work.excerpt ? { abstract: work.excerpt } : {}),
@@ -262,6 +269,13 @@ export default async function WorkPage(props: Props) {
             </>
           )}
         </nav>
+
+        {/* palette.text, not muted: muted falls under 4.5:1 on the light grounds' deeper end. */}
+        <p style={{ marginTop: "2.5rem", textAlign: "center", fontSize: "0.85rem" }}>
+          <a href={reportHref} className="work-report" style={{ color: palette.text }}>
+            Report a concern
+          </a>
+        </p>
       </article>
     </main>
   );

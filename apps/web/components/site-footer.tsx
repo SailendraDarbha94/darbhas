@@ -1,7 +1,7 @@
 const SITE_DOMAIN = process.env.NEXT_PUBLIC_SITE_DOMAIN ?? "darbha.info";
 
 /**
- * Shared footer for apex pages (home, privacy, terms). Brand block + link
+ * Shared footer for apex pages (home, apply, legal and help). Brand block + link
  * columns over the warm glass ground, in the reference layout of
  * brand | columns / divider / copyright.
  */
@@ -51,6 +51,11 @@ export function SiteFooter() {
                     Admin login
                   </a>
                 </li>
+                <li>
+                  <a href="/support" className="hover:text-[#2b2620] hover:underline">
+                    Support
+                  </a>
+                </li>
               </ul>
             </div>
             <div>
@@ -66,6 +71,11 @@ export function SiteFooter() {
                 <li>
                   <a href="/terms" className="hover:text-[#2b2620] hover:underline">
                     Terms &amp; conditions
+                  </a>
+                </li>
+                <li>
+                  <a href="/delete-account" className="hover:text-[#2b2620] hover:underline">
+                    Delete account
                   </a>
                 </li>
               </ul>

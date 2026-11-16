@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal-page";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { apexUrl } from "@/lib/tenant-host";
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms &amp; conditions" lastUpdated="July 2026">
+    <LegalPage title="Terms &amp; conditions" lastUpdated="November 2026">
       <p>
         darbha.info hosts the writing of the Darbha family — poetry, plays, talks, travel writing
         and essays — with each writer on their own subdomain. By using the site you agree to these
@@ -50,8 +51,8 @@ export default function TermsPage() {
 
       <h2>Questions</h2>
       <p>
-        Anything unclear? Reach out through the family, or via the application form on the home
-        page.
+        Anything unclear? Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>, or
+        reach out through the family.
       </p>
     </LegalPage>
   );
