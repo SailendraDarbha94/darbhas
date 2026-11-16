@@ -9,7 +9,7 @@ Darbha with an application form; each writer gets their own themed subdomain.
 | `{name}.darbha.info` | same Next.js app | Per-person site (wildcard routing via `proxy.ts`) |
 | `admin.darbha.info` (or `/admin`) | same Next.js app | Writer/admin dashboard (Supabase auth) |
 | `api.darbha.info` | Google Cloud Run (`apps/api`) | NestJS REST API on Supabase Postgres |
-| DBA (mobile) | Expo (`apps/mobile/dba`) | Darbha Babu Rao memorial app, reads the same API |
+| Darbha (mobile) | Expo (`apps/mobile/dba`) | The family app: reader feed, writers' pages with claps, and the studio |
 
 ## Layout
 
@@ -18,7 +18,7 @@ apps/
   web/           Next.js 16 (App Router, Tailwind v4) — apex, subdomains, admin
   api/           NestJS 11 — tenants, works, applications + Supabase JWT auth
   mobile/
-    dba/         Expo SDK 57 — "DBA" app; standalone npm project, NOT in the pnpm workspace
+    dba/         Expo SDK 57 — the "Darbha" app; standalone npm project, NOT in the pnpm workspace
 packages/
   types/         Shared TypeScript domain types
   ui/            Themeable React components (cards, hero, palettes)
@@ -173,8 +173,13 @@ For approval invite emails, also store the Supabase service-role key as a secret
 mount it (plus allow the redirect):
 
 ```bash
-# never echo the key: paste it, then ctrl-D
-gcloud secrets create darbha-service-role-key --data-file=-
+# copy the key in Supabase first; it's read from the clipboard, never shown,
+# and stripped of whitespace (a trailing newline breaks the auth header)
+pbpaste | tr -d '[:space:]' | gcloud secrets create darbha-service-role-key --data-file=-
+# secret access is granted per secret, as for darbha-database-url
+gcloud secrets add-iam-policy-binding darbha-service-role-key \
+  --member=serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com \
+  --role=roles/secretmanager.secretAccessor
 gcloud run services update darbha-api --region asia-southeast1 \
   --update-secrets SUPABASE_SERVICE_ROLE_KEY=darbha-service-role-key:latest
 ```
@@ -213,6 +218,7 @@ but the API is deployed manually with the two commands above.
 | GET/POST/PATCH/DELETE | `/works` | writer/admin | CRUD works (writers scoped to their tenant) |
 | POST | `/tenants/:id/invite` | admin | Email a writer their login invite for a site |
 | GET / POST | `/works/:id/claps` | public | Read / add claps (50 per reader) |
+| GET | `/feed?days=30` | public | Works published recently, across writers (the app's home feed) |
 | POST | `/applications` | public | Apply for a subdomain |
 | GET / PATCH | `/applications` | admin | Review; approving creates the tenant |
 | GET | `/health` | public | Liveness |

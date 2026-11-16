@@ -6,6 +6,7 @@ import { TenantsModule } from "./tenants/tenants.module";
 import { WorksModule } from "./works/works.module";
 import { ApplicationsModule } from "./applications/applications.module";
 import { ClapsModule } from "./claps/claps.module";
+import { FeedModule } from "./feed/feed.module";
 import { HealthController } from "./health.controller";
 
 @Module({
@@ -17,6 +18,7 @@ import { HealthController } from "./health.controller";
     WorksModule,
     ApplicationsModule,
     ClapsModule,
+    FeedModule,
   ],
   controllers: [HealthController],
 })
