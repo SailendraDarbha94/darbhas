@@ -15,14 +15,14 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.darbha.info/v1",
-        "EXPO_PUBLIC_TENANT_SLUG": "baburao"
+        "EXPO_PUBLIC_SITE_DOMAIN": "darbha.info"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.darbha.info/v1",
-        "EXPO_PUBLIC_TENANT_SLUG": "baburao"
+        "EXPO_PUBLIC_SITE_DOMAIN": "darbha.info"
       }
     }
   },

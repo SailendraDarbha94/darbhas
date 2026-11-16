@@ -6,6 +6,15 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev:site"],
       "port": 3400
+    },
+    {
+      "name": "mobile-metro",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd apps/mobile/dba && EXPO_PUBLIC_API_URL=https://api.darbha.info/v1 EXPO_PUBLIC_SITE_DOMAIN=darbha.info npx expo start --port 8081"
+      ],
+      "port": 8081
     }
   ]
 }

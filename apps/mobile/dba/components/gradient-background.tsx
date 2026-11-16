@@ -1,21 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet } from 'react-native';
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAppTheme } from '@/hooks/use-app-theme';
 
 /**
- * Full-bleed warm gradient rendered behind every screen so the frosted
- * glass surfaces have color to refract. Render it as the first (bottom)
- * child of a screen's root view.
+ * Full-bleed ground rendered behind every screen so the glass has colour to
+ * refract. Pass `colors` to use a writer's own ground on their pages.
  */
-export function GradientBackground() {
-  const colorScheme = useColorScheme() ?? 'light';
-  const { gradient } = Colors[colorScheme].glass;
-
+export function GradientBackground({ colors }: { colors?: readonly [string, string, string] }) {
+  const { glass } = useAppTheme();
   return (
     <LinearGradient
-      colors={gradient}
+      colors={colors ?? glass.gradient}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={StyleSheet.absoluteFill}

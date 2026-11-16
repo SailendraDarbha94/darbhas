@@ -1,32 +1,46 @@
 import { BlurView } from 'expo-blur';
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import { Platform, StyleSheet, View, type ViewProps } from 'react-native';
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { RADIUS, type WriterPalette } from '@/constants/theme';
+import { useAppTheme } from '@/hooks/use-app-theme';
 
 export type GlassCardProps = ViewProps & {
-  /** Blur strength of the frosted surface. */
+  /** Blur strength of the frosted surface (iOS). */
   intensity?: number;
+  /** Render in a writer's glass instead of the app's. */
+  palette?: WriterPalette;
+  /** Standard inner padding; off by default so lists can draw edge-to-edge rows. */
+  padded?: boolean;
 };
 
 /**
  * Frosted "liquid glass" surface: blur + translucent fill + hairline border
- * + a 1px specular highlight along the top edge. No internal padding —
- * callers provide their own.
+ * + a 1px specular highlight along the top edge.
+ *
+ * Android gets a solid fill instead: expo-blur only blurs there when given a
+ * `blurTarget`, and a translucent card lets its elevation shadow show through
+ * as a grey inner frame.
  */
-export function GlassCard({ style, children, intensity = 40, ...rest }: GlassCardProps) {
-  const colorScheme = useColorScheme() ?? 'light';
-  const glass = Colors[colorScheme].glass;
+export function GlassCard({
+  style,
+  children,
+  intensity = 40,
+  palette,
+  padded = false,
+  ...rest
+}: GlassCardProps) {
+  const theme = useAppTheme();
+  const glass = palette ? palette.glass : theme.glass;
+  const solid = Platform.OS === 'android';
 
   return (
-    <View style={[styles.card, { borderColor: glass.border }, style]} {...rest}>
-      <BlurView
-        intensity={intensity}
-        tint={glass.tint}
-        experimentalBlurMethod="dimezisBlurView"
-        style={StyleSheet.absoluteFill}
+    <View style={[styles.card, { borderColor: glass.border }, padded && styles.padded, style]} {...rest}>
+      {solid ? null : (
+        <BlurView intensity={intensity} tint={glass.tint} style={StyleSheet.absoluteFill} />
+      )}
+      <View
+        style={[StyleSheet.absoluteFill, { backgroundColor: solid ? glass.solid : glass.surface }]}
       />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: glass.surface }]} />
       <View style={[styles.highlight, { backgroundColor: glass.highlight }]} />
       {children}
     </View>
@@ -35,7 +49,7 @@ export function GlassCard({ style, children, intensity = 40, ...rest }: GlassCar
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: RADIUS.lg,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     shadowColor: '#000',
@@ -44,11 +58,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
-  highlight: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 1,
-  },
+  padded: { padding: 16 },
+  highlight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },
 });
