@@ -64,11 +64,24 @@ export interface GlassTokens {
   border: string;
   highlight: string;
   tint: 'light' | 'dark';
+  /** Drop shadow under a card, in CSS `box-shadow` syntax (iOS). */
+  shadow: string;
   /** Full-bleed ground behind everything, top-left → bottom-right. */
   gradient: readonly [string, string, string];
   /** Accent header gradient. */
   headerGradient: readonly [string, string, string];
 }
+
+/**
+ * The website's layered glass shadow, tuned for the phone: a hairline contact
+ * shadow plus a soft drop, warm-tinted by day. Drawn with `boxShadow`, which
+ * (unlike `shadowOpacity`) isn't cut off by a card's `overflow: 'hidden'` and
+ * isn't painted behind its translucent fill.
+ */
+const GLASS_SHADOW = {
+  light: '0 1px 2px rgba(70,45,25,0.06), 0 12px 28px rgba(70,45,25,0.14)',
+  dark: '0 1px 2px rgba(0,0,0,0.35), 0 12px 28px rgba(0,0,0,0.45)',
+} as const;
 
 export interface AppColors {
   bg: string;
@@ -188,6 +201,7 @@ export function buildTheme(scheme: Scheme, accentName: AccentName): AppTheme {
           border: 'rgba(255,255,255,0.14)',
           highlight: 'rgba(255,255,255,0.2)',
           tint: 'dark',
+          shadow: GLASS_SHADOW.dark,
           gradient: a.groundDark,
           headerGradient: a.headerDark,
         }
@@ -197,6 +211,7 @@ export function buildTheme(scheme: Scheme, accentName: AccentName): AppTheme {
           border: 'rgba(255,255,255,0.6)',
           highlight: 'rgba(255,255,255,0.9)',
           tint: 'light',
+          shadow: GLASS_SHADOW.light,
           gradient: a.groundLight,
           headerGradient: a.headerLight,
         },
@@ -219,7 +234,7 @@ export interface WriterPalette {
   dark: boolean;
   /** 3-stop approximation of the site's layered ground. */
   ground: readonly [string, string, string];
-  glass: Pick<GlassTokens, 'surface' | 'solid' | 'border' | 'highlight' | 'tint'>;
+  glass: Pick<GlassTokens, 'surface' | 'solid' | 'border' | 'highlight' | 'tint' | 'shadow'>;
 }
 
 const LIGHT_GLASS = {
@@ -227,12 +242,14 @@ const LIGHT_GLASS = {
   border: 'rgba(255,255,255,0.6)',
   highlight: 'rgba(255,255,255,0.9)',
   tint: 'light' as const,
+  shadow: GLASS_SHADOW.light,
 };
 const DARK_GLASS = {
   surface: 'rgba(255,255,255,0.06)',
   border: 'rgba(255,255,255,0.14)',
   highlight: 'rgba(255,255,255,0.2)',
   tint: 'dark' as const,
+  shadow: GLASS_SHADOW.dark,
 };
 
 export const WRITER_PALETTES: Record<ThemePreset, WriterPalette> = {
@@ -301,4 +318,67 @@ export const WRITER_PALETTES: Record<ThemePreset, WriterPalette> = {
 export function paletteFor(theme: TenantTheme | null | undefined): WriterPalette {
   const base = WRITER_PALETTES[theme?.preset ?? 'ivory'] ?? WRITER_PALETTES.ivory;
   return theme?.accent ? { ...base, accent: theme.accent } : base;
+}
+
+/* ------------------------------------------------------------------ */
+/* Night cards — a writer's card on the app's own dark screens         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The light presets after dark: the same hue, deep enough to sit on the app's
+ * dark ground instead of glowing on it. Text, muted and accent all clear 4.5:1
+ * on the card. Ink is dark already and needs no entry.
+ */
+const NIGHT_CARDS: Record<
+  Exclude<ThemePreset, 'ink'>,
+  Pick<WriterPalette, 'gradient' | 'accent' | 'text' | 'muted'> & { solid: string }
+> = {
+  ivory: { gradient: ['#45311f', '#35261a'], accent: '#d9a06a', text: '#f3ece2', muted: '#b5a797', solid: '#33261c' },
+  sage: { gradient: ['#2b4435', '#203529'], accent: '#8cba9b', text: '#eaf0ea', muted: '#a3b3a7', solid: '#22362b' },
+  sand: { gradient: ['#4c3023', '#3a251c'], accent: '#e59c74', text: '#f5ece1', muted: '#bba797', solid: '#38261d' },
+  plum: { gradient: ['#3f2b49', '#2f2037'], accent: '#c8a0d6', text: '#f0e9f3', muted: '#b0a3b8', solid: '#2f2138' },
+};
+
+const HEX6 = /^#[0-9a-f]{6}$/i;
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+function luminance(hex: string): number {
+  const [r, g, b] = channels(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** `hex`, lightened only as far as it takes to read (4.5:1) on `onHex`. */
+function readableOn(hex: string, onHex: string): string {
+  if (!HEX6.test(hex)) return hex;
+  const ground = luminance(onHex);
+  const from = channels(hex);
+  let out = hex;
+  for (let t = 0.1; (luminance(out) + 0.05) / (ground + 0.05) < 4.5 && t <= 1; t += 0.1) {
+    out = `#${from.map((v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join('')}`;
+  }
+  return out;
+}
+
+/**
+ * The palette for a writer's card on one of the app's own screens (Home feed,
+ * Writers gallery): their preset by day, its night variant when the app is
+ * dark. Only the tokens a card reads change. A writer's own pages always use
+ * `paletteFor`: there the writer, not the reader's appearance, picks the colours.
+ */
+export function cardPaletteFor(theme: TenantTheme | null | undefined, scheme: Scheme): WriterPalette {
+  const day = paletteFor(theme);
+  if (scheme === 'light' || day.preset === 'ink') return day;
+  const night = NIGHT_CARDS[day.preset];
+  return {
+    ...day,
+    text: night.text,
+    muted: night.muted,
+    accent: theme?.accent ? readableOn(theme.accent, night.gradient[0]) : night.accent,
+    gradient: night.gradient,
+    dark: true,
+    glass: { ...DARK_GLASS, solid: night.solid },
+  };
 }

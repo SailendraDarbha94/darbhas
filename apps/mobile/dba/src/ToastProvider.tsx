@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -100,7 +100,9 @@ function ToastHost({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: num
             accessibilityRole="alert"
             style={[
               styles.card,
-              { backgroundColor: glass.solid, borderColor: glass.border, shadowColor: '#000' },
+              { backgroundColor: glass.solid, borderColor: glass.border },
+              // boxShadow, not shadowOpacity: the card's overflow: 'hidden' would clip a layer shadow.
+              Platform.OS === 'ios' && { boxShadow: glass.shadow },
             ]}
           >
             <View style={[styles.highlight, { backgroundColor: glass.highlight }]} />
@@ -158,9 +160,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
+    // Android only; iOS takes `glass.shadow` as a boxShadow.
+    shadowColor: '#000',
     elevation: 8,
   },
   highlight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },

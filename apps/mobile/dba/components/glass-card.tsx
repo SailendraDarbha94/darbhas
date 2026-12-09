@@ -20,6 +20,10 @@ export type GlassCardProps = ViewProps & {
  * Android gets a solid fill instead: expo-blur only blurs there when given a
  * `blurTarget`, and a translucent card lets its elevation shadow show through
  * as a grey inner frame.
+ *
+ * The shadow on iOS is a `boxShadow`, not `shadowOpacity`: the card clips its
+ * children (`overflow: 'hidden'`), which would clip a layer shadow away with
+ * them, and a layer shadow would also show through the translucent fill.
  */
 export function GlassCard({
   style,
@@ -34,7 +38,16 @@ export function GlassCard({
   const solid = Platform.OS === 'android';
 
   return (
-    <View style={[styles.card, { borderColor: glass.border }, padded && styles.padded, style]} {...rest}>
+    <View
+      style={[
+        styles.card,
+        { borderColor: glass.border },
+        !solid && { boxShadow: glass.shadow },
+        padded && styles.padded,
+        style,
+      ]}
+      {...rest}
+    >
       {solid ? null : (
         <BlurView intensity={intensity} tint={glass.tint} style={StyleSheet.absoluteFill} />
       )}
@@ -52,10 +65,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.lg,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
+    // Android only; iOS takes `glass.shadow` as a boxShadow above.
     shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
   padded: { padding: 16 },

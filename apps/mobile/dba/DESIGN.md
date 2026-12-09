@@ -16,7 +16,10 @@ fleuron** as the signature mark, writers' pages in *their* site palette.
   for the screen, its `glass` on cards (`<GlassCard palette={…}>`), `accent`/`text`/`muted`
   for type. The *reader's* accent choice must not leak onto a writer's page.
 - **The app's own screens use the app theme** (`useAppTheme()`): Home, Writers gallery,
-  Studio, Settings.
+  Studio, Settings. A writer's *card* on those screens (`FeedCard`, `TenantCard`) takes
+  `cardPaletteFor(tenant.theme, scheme)`: their palette by day, its night variant when the app
+  is dark, so a light card never glows on the dark ground. Their own pages stay in their palette
+  whatever the reader's appearance.
 - **Signature element:** the fleuron. A row of three `❦ ❦ ❦` (accent, 55% opacity, letter-
   spaced) separates a hero from content, exactly as on the web. Section titles use
   `SectionHeading` (serif title + fading hairline, optional genre glyph).
@@ -29,14 +32,15 @@ fleuron** as the signature mark, writers' pages in *their* site palette.
 
 - `useAppTheme()` → `{ scheme, accentName, colors, glass }`.
   `colors`: bg, surface, text, muted, accent, onAccent, accentSoft, border, danger, success, focus.
-  `glass`: surface (iOS translucent), solid (Android opaque), border, highlight, tint, gradient
-  (3-stop ground), headerGradient (3-stop accent).
+  `glass`: surface (iOS translucent), solid (Android opaque), border, highlight, tint, shadow
+  (CSS `box-shadow` string), gradient (3-stop ground), headerGradient (3-stop accent).
 - `FONTS` (serif, serifItalic, serifMedium, serifSemiBold, serifSemiBoldItalic, serifBold,
   telugu, teluguSemiBold, teluguBold, mono) and `fontFor(lang, weight)`.
 - `SPACE` (4/8/12/16/20/24/32/40), `RADIUS` (sm 10, md 16, lg 20, xl 24, pill), `TYPE` scale,
   `MOTION` durations.
 - `paletteFor(theme)` → `WriterPalette` (bg, surface, text, muted, accent, gradient[2], dark,
-  ground[3], glass). `WRITER_PALETTES`, `ACCENTS`, `ACCENT_NAMES`.
+  ground[3], glass). `cardPaletteFor(theme, scheme)` → the same, night-adjusted for cards on the
+  app's dark screens. `WRITER_PALETTES`, `ACCENTS`, `ACCENT_NAMES`.
 
 ## Primitives — `components/`
 
@@ -44,7 +48,7 @@ fleuron** as the signature mark, writers' pages in *their* site palette.
 | --- | --- |
 | `Screen` / `ScreenScroll` | Root of every screen: gradient ground (+ optional writer `ground`), scroll with pull-to-refresh, `header` slot. |
 | `GlassHeader` | Full-bleed gradient header: `title`, `subtitle`, `eyebrow`, `onBack`, `gradient` override, `lang`, `right`. |
-| `GlassCard` | The surface. `padded`, `palette` (writer glass), `intensity`. No internal padding unless `padded`. |
+| `GlassCard` | The surface. `padded`, `palette` (writer glass), `intensity`. No internal padding unless `padded`. Its shadow is `glass.shadow` as a `boxShadow` on iOS (a `shadowOpacity` shadow would be clipped by the card's `overflow: 'hidden'`), elevation on Android. Anything else that clips and wants a shadow does the same. |
 | `GlassButton` | `variant` primary/secondary/ghost/danger, `loading`, `disabled`, `block`, `small`, `accent`. 44pt+. |
 | `GlassInput` | Labelled TextInput: `label`, `hint`, `error`, `helper`, `mono`, `lang`, `multiline`. |
 | `Segmented` | Pill of exclusive choices (radiogroup semantics). |

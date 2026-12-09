@@ -7,7 +7,8 @@ import { GlassCard } from '@/components/glass-card';
 import { markdownToPlain } from '@/components/markdown';
 import { ThemedText } from '@/components/themed-text';
 import { SkeletonLine, usePulse } from '@/components/work-card';
-import { FONTS, paletteFor, RADIUS, SPACE } from '@/constants/theme';
+import { cardPaletteFor, FONTS, RADIUS, SPACE } from '@/constants/theme';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { formatDate, GENRE_GLYPHS, GENRE_NOUNS, type FeedWork } from '@/lib/types';
 
 /** "a poem", "an essay" — the article the genre noun takes. */
@@ -29,7 +30,9 @@ export function FeedCard({
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
-  const palette = paletteFor(item.tenant.theme);
+  // Their palette by day; its night variant when the app is dark, so the card doesn't glow.
+  const { scheme } = useAppTheme();
+  const palette = cardPaletteFor(item.tenant.theme, scheme);
   const [g0, g1] = palette.gradient;
   const glyph = GENRE_GLYPHS[item.type];
   const noun = GENRE_NOUNS[item.type];

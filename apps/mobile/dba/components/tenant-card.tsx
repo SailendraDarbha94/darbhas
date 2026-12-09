@@ -6,7 +6,8 @@ import { Avatar } from '@/components/avatar';
 import { GlassCard } from '@/components/glass-card';
 import { ThemedText } from '@/components/themed-text';
 import { SkeletonLine, usePulse } from '@/components/work-card';
-import { FONTS, paletteFor, RADIUS, SPACE } from '@/constants/theme';
+import { cardPaletteFor, FONTS, RADIUS, SPACE } from '@/constants/theme';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import { SITE_DOMAIN } from '@/lib/api';
 import { GENRE_GLYPHS, GENRE_LABELS, type Tenant } from '@/lib/types';
 
@@ -26,7 +27,9 @@ export function TenantCard({
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
-  const palette = paletteFor(tenant.theme);
+  // Their palette by day; its night variant when the app is dark, so the card doesn't glow.
+  const { scheme } = useAppTheme();
+  const palette = cardPaletteFor(tenant.theme, scheme);
   const glyph = GENRE_GLYPHS[tenant.genre];
   const [g0, g1] = palette.gradient;
 

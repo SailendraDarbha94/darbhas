@@ -96,7 +96,7 @@ export default function WritersScreen() {
           </ThemedText>
           {'\n'}to share your works.
         </ThemedText>
-        <GlassButton label="Apply for a subdomain" onPress={apply} />
+        <GlassButton label="Apply for a subdomain" onPress={apply} style={styles.ctaButton} />
       </GlassCard>
     </ScreenScroll>
   );
@@ -106,4 +106,6 @@ const styles = StyleSheet.create({
   list: { gap: SPACE[4] },
   cta: { alignItems: 'center', gap: SPACE[5], paddingVertical: SPACE[8], marginTop: SPACE[4] },
   ctaText: { textAlign: 'center', fontSize: 22, lineHeight: 30 },
+  // GlassButton defaults to alignSelf flex-start, which would beat the card's centring.
+  ctaButton: { alignSelf: 'center' },
 });
