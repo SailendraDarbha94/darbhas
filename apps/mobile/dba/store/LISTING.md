@@ -8,7 +8,7 @@ database); if the app changes what it collects, update the privacy answers here 
 
 | Field | Value |
 | --- | --- |
-| App name | **Darbha** (if the App Store says it's taken: **Darbha Family**) |
+| App name | **Darbhas** on both stores. The App Store Connect record (Apple ID 6850237633) was created with this name. The name under the icon stays **Darbha** (`app.json` → `name`), which Apple accepts as long as the two are this close. |
 | Bundle ID / package | `com.sailendra.darbha.app` |
 | Version | 2.0.0 (build numbers are managed by EAS) |
 | Price | Free · no ads · no in-app purchases |
@@ -25,7 +25,7 @@ database); if the app changes what it collects, update the privacy answers here 
 Use as the App Store **Description** and the Play **Full description**.
 
 ```
-Darbha is the family's own bookshelf. One surname, many voices: poets, playwrights, storytellers and travellers from the Darbha family publish their work here, each with a page of their own.
+The Darbha family's own bookshelf. One surname, many voices: poets, playwrights, storytellers and travellers from the family publish their work here, each with a page of their own.
 
 READ
 • A home feed of everything the family has published this week or this month
@@ -106,7 +106,7 @@ drugs, gambling or horror, answer **None** throughout. Capabilities:
 - **Notes:**
 
 ```
-Darbha is a reading app for writing that members of the Darbha family publish on darbha.info. Reading needs no account.
+Darbhas (shown as "Darbha" on the Home Screen and inside the app) is a reading app for writing that members of the Darbha family publish on darbha.info. Reading needs no account.
 
 Writers can't sign up freely: anyone can apply from the app (Writers tab → "Apply for a subdomain"), the family admin reviews each application and phones the applicant, and approved writers receive an email invitation to set their password. Readers can only read, clap and share; they have no accounts and can't post, comment or message.
 
@@ -141,7 +141,7 @@ want a different one, but Apple expects a stated turnaround.
    with your Apple ID and the two-factor code, and when asked about the distribution
    certificate choose **reuse the existing one** (the account is at Apple's limit of three).
    This also registers the bundle identifier `com.sailendra.darbha.app`.
-2. **You, while it queues:** App Store Connect → Apps → **+** → New App: iOS, name `Darbha`,
+2. **You, while it queues:** App Store Connect → Apps → **+** → New App: iOS, name `Darbhas`,
    the bundle identifier from the dropdown, any SKU (e.g. `darbha-ios`). Copy the ten-digit
    **Apple ID** from App Information into `eas.json` as `submit.production.ios.ascAppId`.
 3. **You:** `eas submit --platform ios --profile production --latest`. If the terminal
@@ -162,7 +162,7 @@ want a different one, but Apple expects a stated turnaround.
 
 | Field | Value |
 | --- | --- |
-| App name (30) | `Darbha` |
+| App name (30) | `Darbhas` (same as the App Store) |
 | Short description (80) | `Poems, plays & travel essays from the Darbha family, in English and Telugu.` |
 | App icon | `store/play/icon-512.png` (512×512) |
 | Feature graphic | `store/play/feature-graphic-1024x500.png` (1024×500, no alpha) |
