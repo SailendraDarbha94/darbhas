@@ -4,17 +4,21 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 
 import {
   DEFAULT_PREFS,
+  loadHiddenWriters,
   loadPrefs,
+  saveHiddenWriters,
   savePref,
   type AccentName,
   type Appearance,
   type FeedWindow,
+  type HiddenWriter,
   type Prefs,
 } from '@/lib/prefs';
 
@@ -24,6 +28,14 @@ interface PreferencesValue extends Prefs {
   setAppearance: (value: Appearance) => void;
   setAccent: (value: AccentName) => void;
   setFeedWindow: (value: FeedWindow) => void;
+  /**
+   * Writers this reader has hidden, oldest first. On this device only: their work
+   * drops out of the feed and the gallery here, and nothing is sent to the server.
+   */
+  hiddenWriters: HiddenWriter[];
+  isHidden: (slug: string) => boolean;
+  hideWriter: (slug: string, name: string) => void;
+  showWriter: (slug: string) => void;
 }
 
 const PreferencesContext = createContext<PreferencesValue | null>(null);
@@ -31,12 +43,17 @@ const PreferencesContext = createContext<PreferencesValue | null>(null);
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [ready, setReady] = useState(false);
+  const [hiddenWriters, setHiddenWriters] = useState<HiddenWriter[]>([]);
+  // The latest list, for the callbacks below: they must build on what was just saved, not on a stale render.
+  const hiddenRef = useRef<HiddenWriter[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    loadPrefs().then((loaded) => {
+    Promise.all([loadPrefs(), loadHiddenWriters()]).then(([loaded, hidden]) => {
       if (cancelled) return;
       setPrefs(loaded);
+      hiddenRef.current = hidden;
+      setHiddenWriters(hidden);
       setReady(true);
     });
     return () => {
@@ -49,6 +66,28 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     void savePref(key, value);
   }, []);
 
+  const commitHidden = useCallback((next: HiddenWriter[]) => {
+    hiddenRef.current = next;
+    setHiddenWriters(next);
+    void saveHiddenWriters(next);
+  }, []);
+
+  const hideWriter = useCallback(
+    (slug: string, name: string) => {
+      if (hiddenRef.current.some((w) => w.slug === slug)) return;
+      commitHidden([...hiddenRef.current, { slug, name }]);
+    },
+    [commitHidden],
+  );
+
+  const showWriter = useCallback(
+    (slug: string) => {
+      if (!hiddenRef.current.some((w) => w.slug === slug)) return;
+      commitHidden(hiddenRef.current.filter((w) => w.slug !== slug));
+    },
+    [commitHidden],
+  );
+
   const value = useMemo<PreferencesValue>(
     () => ({
       ...prefs,
@@ -56,8 +95,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setAppearance: (v) => update('appearance', v),
       setAccent: (v) => update('accent', v),
       setFeedWindow: (v) => update('feedWindow', v),
+      hiddenWriters,
+      isHidden: (slug) => hiddenWriters.some((w) => w.slug === slug),
+      hideWriter,
+      showWriter,
     }),
-    [prefs, ready, update],
+    [prefs, ready, update, hiddenWriters, hideWriter, showWriter],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

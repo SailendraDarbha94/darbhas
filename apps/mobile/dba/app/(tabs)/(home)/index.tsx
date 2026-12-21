@@ -4,6 +4,7 @@ import Animated, { FadeInUp, useReducedMotion } from 'react-native-reanimated';
 
 import { EmptyState } from '@/components/empty-state';
 import { FeedCard, FeedCardSkeleton } from '@/components/feed-card';
+import { HiddenWritersNote } from '@/components/hidden-writers-note';
 import { ScreenScroll } from '@/components/screen';
 import { SectionHeading } from '@/components/section-heading';
 import { Segmented } from '@/components/segmented';
@@ -38,24 +39,29 @@ export default function HomeScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
   const reduced = useReducedMotion();
-  const { feedWindow, setFeedWindow } = usePreferences();
+  const { feedWindow, setFeedWindow, isHidden } = usePreferences();
+
+  // Writers the reader has hidden are dropped before anything is counted, so a window
+  // that holds only their work reads as empty and falls through like any quiet one.
+  const visible = (items: FeedWork[] | null | undefined) => items?.filter((w) => !isHidden(w.tenant.slug));
 
   const feed = useFeed(WINDOW_DAYS[feedWindow]);
-  const weekIsEmpty = feedWindow === 'week' && Boolean(feed.data) && feed.data?.length === 0;
+  const shown = visible(feed.data);
+  const weekIsEmpty = feedWindow === 'week' && shown?.length === 0;
   // Only asked for when the week is quiet, to offer the month instead.
   const month = useFeed(30, { enabled: weekIsEmpty });
-  const monthHasItems = (month.data?.length ?? 0) > 0;
+  const monthShown = visible(month.data);
+  const monthHasItems = (monthShown?.length ?? 0) > 0;
   // A quiet month shouldn't leave Home bare: fall back to the latest pieces from the past year.
-  const monthIsEmpty =
-    feedWindow === 'week' ? month.data?.length === 0 : Boolean(feed.data) && feed.data?.length === 0;
+  const monthIsEmpty = feedWindow === 'week' ? monthShown?.length === 0 : shown?.length === 0;
   const earlier = useFeed(365, { enabled: monthIsEmpty });
-  const earlierItems = earlier.data?.slice(0, EARLIER_LIMIT) ?? [];
+  const earlierItems = (visible(earlier.data) ?? []).slice(0, EARLIER_LIMIT);
 
   const openWork = (item: FeedWork) => router.push(routes.work(item.tenant.slug, item.id));
   const browseWriters = useBrowseWriters();
 
   let body: React.ReactNode;
-  if (feed.loading || (feed.data?.length === 0 && (month.loading || earlier.loading))) {
+  if (feed.loading || (shown?.length === 0 && (month.loading || earlier.loading))) {
     body = (
       <View style={styles.list} accessibilityLabel="Loading the latest writing" accessibilityRole="progressbar">
         <FeedCardSkeleton />
@@ -63,7 +69,7 @@ export default function HomeScreen() {
         <FeedCardSkeleton />
       </View>
     );
-  } else if (!feed.data) {
+  } else if (!feed.data || !shown) {
     const offline = isOffline(feed.error);
     body = (
       <EmptyState
@@ -80,7 +86,7 @@ export default function HomeScreen() {
         busy={feed.refreshing}
       />
     );
-  } else if (feed.data.length === 0 && earlierItems.length > 0) {
+  } else if (shown.length === 0 && earlierItems.length > 0) {
     body = (
       <Animated.View entering={reduced ? undefined : FadeInUp.duration(MOTION.slow)} style={styles.list}>
         <ThemedText type="muted">
@@ -92,7 +98,7 @@ export default function HomeScreen() {
         ))}
       </Animated.View>
     );
-  } else if (feed.data.length === 0) {
+  } else if (shown.length === 0) {
     body =
       feedWindow === 'week' ? (
         <EmptyState
@@ -120,11 +126,11 @@ export default function HomeScreen() {
           title="Just published"
           right={
             <ThemedText type="muted" style={styles.count}>
-              {summarise(feed.data)}
+              {summarise(shown)}
             </ThemedText>
           }
         />
-        {feed.data.map((item) => (
+        {shown.map((item) => (
           <FeedCard key={item.id} item={item} onPress={() => openWork(item)} />
         ))}
         {feed.error ? (
@@ -156,6 +162,7 @@ export default function HomeScreen() {
       />
 
       {body}
+      {feed.data ? <HiddenWritersNote /> : null}
     </ScreenScroll>
   );
 }

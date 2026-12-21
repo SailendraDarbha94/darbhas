@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/empty-state';
 import { GlassButton } from '@/components/glass-button';
 import { GlassCard } from '@/components/glass-card';
 import { GlassHeader } from '@/components/glass-header';
+import { HiddenWritersNote } from '@/components/hidden-writers-note';
 import { ScreenScroll } from '@/components/screen';
 import { SectionHeading } from '@/components/section-heading';
 import { TenantCard, TenantCardSkeleton } from '@/components/tenant-card';
@@ -15,6 +16,7 @@ import { useAppTheme } from '@/hooks/use-app-theme';
 import { useTenants } from '@/hooks/use-public-data';
 import { ApiError, isOffline, SITE_DOMAIN } from '@/lib/api';
 import { readerRoutes } from '@/lib/reader-routes';
+import { usePreferences } from '@/src/PreferencesProvider';
 
 const routes = readerRoutes('writers');
 
@@ -24,6 +26,7 @@ export default function WritersScreen() {
   const { colors } = useAppTheme();
   const reduced = useReducedMotion();
   const tenants = useTenants();
+  const { isHidden } = usePreferences();
 
   const apply = () => router.push('/apply' as Href);
   const openWriter = (slug: string) => router.push(routes.writer(slug));
@@ -64,14 +67,25 @@ export default function WritersScreen() {
       />
     );
   } else {
-    gallery = (
-      <Animated.View entering={reduced ? undefined : FadeInUp.duration(MOTION.slow)} style={styles.list}>
-        <SectionHeading title="The Darbhas, so far" />
-        {tenants.data.map((tenant) => (
-          <TenantCard key={tenant.id} tenant={tenant} onPress={() => openWriter(tenant.slug)} />
-        ))}
-      </Animated.View>
-    );
+    // Writers the reader has hidden on this phone stay out of the gallery.
+    const visible = tenants.data.filter((tenant) => !isHidden(tenant.slug));
+    gallery =
+      visible.length === 0 ? (
+        <EmptyState
+          title="Everyone here is hidden"
+          body="You’ve hidden every writer on this phone. Show them again in Settings."
+          actionLabel="Open Settings"
+          onAction={() => router.navigate('/settings' as Href)}
+        />
+      ) : (
+        <Animated.View entering={reduced ? undefined : FadeInUp.duration(MOTION.slow)} style={styles.list}>
+          <SectionHeading title="The Darbhas, so far" />
+          {visible.map((tenant) => (
+            <TenantCard key={tenant.id} tenant={tenant} onPress={() => openWriter(tenant.slug)} />
+          ))}
+          <HiddenWritersNote />
+        </Animated.View>
+      );
   }
 
   return (

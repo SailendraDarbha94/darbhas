@@ -31,7 +31,7 @@ export default function SettingsScreen() {
   const { colors } = useAppTheme();
   const toast = useToast();
   const reduceMotion = useReducedMotion();
-  const { appearance, setAppearance, accent, setAccent } = usePreferences();
+  const { appearance, setAppearance, accent, setAccent, hiddenWriters, showWriter } = usePreferences();
   const { configured, session, signOut } = useSession();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -81,6 +81,35 @@ export default function SettingsScreen() {
             </View>
             <ThemedText type="muted">Writers&apos; pages keep their own colours.</ThemedText>
           </GlassCard>
+
+          {/* ---- Hidden writers: only once the reader has hidden someone ---- */}
+          {hiddenWriters.length > 0 ? (
+            <GlassCard padded style={styles.card}>
+              <ThemedText type="label">Hidden writers</ThemedText>
+              <ThemedText type="muted">
+                Their writing stays out of your feed and the Writers list on this phone. Nobody is told.
+              </ThemedText>
+              <View>
+                {hiddenWriters.map((writer) => (
+                  <View key={writer.slug} style={[styles.hiddenRow, { borderTopColor: colors.border }]}>
+                    <ThemedText style={styles.hiddenName} numberOfLines={2}>
+                      {writer.name}
+                    </ThemedText>
+                    <GlassButton
+                      label="Show again"
+                      variant="secondary"
+                      small
+                      onPress={() => {
+                        showWriter(writer.slug);
+                        toast.success(`${writer.name} is back in your feed.`);
+                      }}
+                      accessibilityLabel={`Show ${writer.name} again`}
+                    />
+                  </View>
+                ))}
+              </View>
+            </GlassCard>
+          ) : null}
 
           {/* ---- Account ---- */}
           <GlassCard padded style={styles.card}>
@@ -173,6 +202,16 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   arrow: { fontSize: 18, lineHeight: 24 },
+  hiddenRow: {
+    minHeight: 60,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE[3],
+    paddingVertical: SPACE[2],
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  hiddenName: { flex: 1 },
   colophon: { alignItems: 'center', gap: SPACE[2], paddingTop: SPACE[4] },
   fleurons: { fontSize: 16, lineHeight: 22, letterSpacing: 6, opacity: 0.55 },
   version: { fontSize: 13, lineHeight: 18, textAlign: 'center' },

@@ -15,6 +15,7 @@ import { Fleuron } from '@/components/fleurons';
 import { GlassButton } from '@/components/glass-button';
 import { GlassCard } from '@/components/glass-card';
 import { GlassPill } from '@/components/glass-pill';
+import { HideWriterLink } from '@/components/hide-writer-link';
 import { Markdown } from '@/components/markdown';
 import { ScreenScroll } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -107,6 +108,8 @@ export function WorkScreen({ tab }: { tab: ReaderTab }) {
   const palette = paletteFor(writer?.theme);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.navigate(routes.writer(slug)));
+  // Once a writer is hidden, leave their work for the tab's first screen, where they're now gone.
+  const toTabRoot = () => (router.canDismiss() ? router.dismissAll() : router.navigate(routes.root));
   const openWriter = () => router.push(routes.writer(slug));
   const openWork = (workId: string) => router.push(routes.work(slug, workId));
   const url = slug && id ? workUrl(slug, id) : null;
@@ -322,17 +325,22 @@ export function WorkScreen({ tab }: { tab: ReaderTab }) {
           style={styles.share}
           accessibilityLabel={`Share ${work.title}`}
         />
-        <Pressable
-          onPress={() => void report()}
-          accessibilityRole="link"
-          accessibilityLabel={`Report a concern about ${work.title}`}
-          hitSlop={8}
-          style={({ pressed }) => [styles.report, { opacity: pressed ? 0.6 : 1 }]}
-        >
-          <ThemedText color={palette.muted} style={styles.reportText}>
-            Report a concern
-          </ThemedText>
-        </Pressable>
+        <View style={styles.footLinks}>
+          <Pressable
+            onPress={() => void report()}
+            accessibilityRole="link"
+            accessibilityLabel={`Report a concern about ${work.title}`}
+            hitSlop={8}
+            style={({ pressed }) => [styles.report, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <ThemedText color={palette.muted} style={styles.reportText}>
+              Report a concern
+            </ThemedText>
+          </Pressable>
+          {writer && slug ? (
+            <HideWriterLink slug={slug} name={writer.displayName} palette={palette} onHidden={toTabRoot} />
+          ) : null}
+        </View>
       </Animated.View>
     );
   }
@@ -388,6 +396,7 @@ const styles = StyleSheet.create({
   navCard: { padding: SPACE[4], borderRadius: RADIUS.md, gap: 4, minHeight: 88, flex: 1 },
   navTitle: { fontSize: 17, lineHeight: 24 },
   share: { alignSelf: 'center', marginTop: SPACE[3] },
+  footLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: SPACE[2] },
   report: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACE[3] },
   reportText: { fontSize: 14, lineHeight: 20, textAlign: 'center', textDecorationLine: 'underline' },
   stateWrap: { paddingTop: SPACE[8] },

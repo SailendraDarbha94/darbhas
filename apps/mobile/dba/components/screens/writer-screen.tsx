@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Fleurons } from '@/components/fleurons';
 import { GlassCard } from '@/components/glass-card';
 import { GlassPill } from '@/components/glass-pill';
+import { HideWriterLink } from '@/components/hide-writer-link';
 import { ScreenScroll } from '@/components/screen';
 import { SectionHeading } from '@/components/section-heading';
 import { TenantLife } from '@/components/tenant-life';
@@ -49,6 +50,8 @@ export function WriterScreen({ tab }: { tab: ReaderTab }) {
   const palette = paletteFor(known?.theme);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.navigate(routes.root));
+  // Once a writer is hidden, leave their page for the tab's first screen, where they're now gone.
+  const toTabRoot = () => (router.canDismiss() ? router.dismissAll() : router.navigate(routes.root));
   const openWork = (id: string) => router.push(routes.work(slug, id));
 
   const topBar = (
@@ -180,12 +183,15 @@ export function WriterScreen({ tab }: { tab: ReaderTab }) {
           ))
         )}
 
-        <ThemedText color={palette.muted} style={styles.footer}>
-          Part of the Darbha family{' '}
-          <ThemedText color={palette.accent} style={styles.footer} accessibilityElementsHidden importantForAccessibility="no">
-            {FLEURON}
+        <View>
+          <ThemedText color={palette.muted} style={styles.footer}>
+            Part of the Darbha family{' '}
+            <ThemedText color={palette.accent} style={styles.footer} accessibilityElementsHidden importantForAccessibility="no">
+              {FLEURON}
+            </ThemedText>
           </ThemedText>
-        </ThemedText>
+          <HideWriterLink slug={t.slug} name={t.displayName} palette={palette} onHidden={toTabRoot} />
+        </View>
       </Animated.View>
     );
   }

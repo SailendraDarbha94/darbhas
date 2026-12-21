@@ -77,7 +77,8 @@ fleuron** as the signature mark, writers' pages in *their* site palette.
 - `lib/prefs.ts`: `getStoredReaderId()`, `ensureReaderId()` (claps), prefs types.
 - Providers (`src/`): `useSession()` → `{ configured, session, loading, token, me, isAdmin,
   signIn, signOut, refreshMe }`; `useToast()` → `{ success(msg, action?), error(msg) }`;
-  `usePreferences()` → `{ appearance, accent, feedWindow, set… , ready }`.
+  `usePreferences()` → `{ appearance, accent, feedWindow, set… , ready, hiddenWriters, isHidden,
+  hideWriter, showWriter }`.
 
 ## Routes — `app/`
 
@@ -95,6 +96,11 @@ fleuron** as the signature mark, writers' pages in *their* site palette.
   `router.navigate('/writers')`, which stacks a second gallery. Pages stay mounted in their tab, so
   `use-public-data` hooks and `ClapButton` refresh on focus, not just on mount.
 - A work page ends with Share and a muted "Report a concern" link: Mail to `CONTACT_EMAIL`, title and URL filled in.
+- **Hiding a writer** is the reader's own block, kept on the device (`lib/prefs`, nothing sent). A
+  writer's page and every work end with `HideWriterLink` ("Hide this writer" / "Show this writer
+  again"). Any list of writers or their works on the app's own screens must filter with
+  `isHidden(slug)` before counting or showing, as Home and the gallery do, and show
+  `HiddenWritersNote` under it. Settings lists hidden writers with "Show again".
 - `apply.tsx` — modal over the tabs.
 - Studio stack: `(tabs)/studio/_layout.tsx` (Stack, headerShown false), `index` (sign-in or
   overview), `works/index`, `works/new`, `works/[id]`, `site`, `applications`, `sites`,
