@@ -32,13 +32,15 @@ For a phone on the same Wi-Fi, set `EXPO_PUBLIC_API_URL` in `.env` to your machi
 - **Home** — works published this week / this month across every writer, each card in its
   writer's palette. Tap through to read.
 - **Writers** — the gallery (Darbha Babu Rao's memorial site first) → a writer's page (hero,
-  Life, works) → a work (body, claps, previous/next).
+  Life, works) → a work (body, claps, previous/next). A writer's page and every work end
+  with "Hide this writer": the reader's own block, kept on the phone, which takes that
+  writer out of the feed and the gallery.
 - **Studio** — sign in with your writer login. Works (write, edit, publish, delete, cover
   photos, Markdown help + preview), My Site (identity, photo, theme, font, Life profile).
   Admins also get Applications (approve → site + invite email), Sites (theme, visibility,
   invite a writer) and Deletion requests (complete an account deletion).
 - **Settings** — appearance (system / light / dark, three accents), account (change password,
-  delete my account, sign out), help & support and legal links.
+  delete my account, sign out), hidden writers (show again), help & support and legal links.
 
 ## Structure
 
@@ -66,3 +68,16 @@ eas build --platform android --profile preview
 
 The app id is `com.sailendra.darbha.app` (Android package and iOS bundle id). The project
 slug stays `dba` so the EAS project link is unchanged.
+
+Three settings exist only so an App Store upload passes Apple's processing; leave them in:
+
+- `package.json` → `expo.autolinking.buildFromSource: ["expo-image"]`. Expo's precompiled
+  ExpoImage vendors SDWebImage without a privacy manifest (ITMS-91061); built from source,
+  `SDWebImage.bundle/PrivacyInfo.xcprivacy` is in the app.
+- `plugins/with-unused-permission-notices.js`. The photo picker's native code references
+  the camera, so the binary needs camera and microphone purpose strings (ITMS-90683) even
+  though the app never asks for either. It must stay listed before `expo-image-picker`.
+- `app.json` → `ios.privacyManifests`. The collected data types must match the App Privacy
+  answers in `store/LISTING.md`; change both together.
+
+The App Store and Play steps, listing text and review notes are in `store/LISTING.md`.

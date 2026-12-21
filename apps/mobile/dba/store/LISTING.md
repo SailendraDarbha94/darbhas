@@ -52,7 +52,12 @@ No ads. No tracking. Reading needs no account.
 | Promotional text (170) | `New from the family: read the latest poems, plays and talks in English and Telugu, clap for the ones you love, and share them with anyone.` |
 | Keywords (100) | `poetry,telugu,family,writers,literature,reading,talks,memoir,stories,verse,blog,legacy,heritage` |
 | Primary language | English (U.K.) or English (U.S.) |
-| Screenshots | `store/app-store/` — 6.9″ iPhone, 1320×2868. iPhone only (no iPad build). |
+| Screenshots | `store/app-store/01`–`06` — 6.9″ iPhone, 1320×2868, JPEG, no alpha: Home, Writers, a writer's page, a Telugu talk, an English poem, Home in dark mode. Upload in that order. iPhone only (no iPad build). |
+
+**Pricing and Availability:** Free. Countries are your call: the first app launched in India
+only, which avoided the EU trader declaration (legal name and address on the public listing).
+For Darbha, pick India plus wherever the family reads from, and leave the EU storefronts off
+unless someone there needs it. Countries can be added later without a new build.
 
 **Export compliance:** nothing to answer; the build declares standard encryption only
 (`ITSAppUsesNonExemptEncryption = NO`, from `app.json`).
@@ -103,12 +108,55 @@ drugs, gambling or horror, answer **None** throughout. Capabilities:
 ```
 Darbha is a reading app for writing that members of the Darbha family publish on darbha.info. Reading needs no account.
 
-Writers can't sign up freely: anyone can apply from the app (Writers tab → "Apply for a subdomain"), the family admin reviews each application and phones the applicant, and approved writers receive an email invitation to set their password. Readers can only read, clap and share; they can't post or message. Every work has a "Report a concern" link that emails us, and our contact details are on darbha.info/support.
+Writers can't sign up freely: anyone can apply from the app (Writers tab → "Apply for a subdomain"), the family admin reviews each application and phones the applicant, and approved writers receive an email invitation to set their password. Readers can only read, clap and share; they have no accounts and can't post, comment or message.
 
-To review the Studio, open the Studio tab and sign in with the demo account below. It belongs to a hidden demo site that doesn't appear in the app or on the website, so please feel free to create, edit and publish works.
+To review the Studio, open the Studio tab and sign in with the demo account below. It already holds a few sample works and belongs to a hidden demo site that doesn't appear in the app or on the website, so please feel free to create, edit and publish works.
 
-Account deletion: signed in, open Settings → Delete my account → Request deletion. The family admin completes deletions within 7 days (the request can be cancelled until then); admins see pending requests in Studio → Deletion requests.
+User-generated content and moderation (Guideline 1.2)
+- Filter: nothing is posted by anyone we haven't approved. Each writer is reviewed, phoned and invited individually; there is no open sign-up.
+- Report: every work ends with "Report a concern", which opens an email to us with the work's title and link filled in. We act on reports within 24 hours.
+- Block: any reader can hide a writer, from the foot of that writer's page or of any of their works ("Hide this writer"). Their writing then stops appearing in the feed and the Writers list on that device, and Settings → Hidden writers shows them again. Readers have no accounts and can't contact each other or a writer.
+- Remove: the family admin can hide a writer's site at once (Studio → Sites → Visible/Hidden), which removes all of that writer's work from the app and the website, can delete any single work (Studio → Works), and can delete the account.
+- Contact: sailendra.darbha@gmail.com, published at darbha.info/support and in the app under Settings → Help & support.
+A screen recording of the report, hide and takedown flow is attached.
+
+Account deletion (5.1.1(v)): signed in, open Settings → Delete my account → Request deletion. The family admin completes deletions within 7 days (the request can be cancelled until then); admins see pending requests in Studio → Deletion requests.
 ```
+
+**Attach to the first submission** (the first app's review came back asking for exactly this):
+a screen recording from the TestFlight build on your iPhone, about a minute, showing
+1. a work page → **Report a concern** → the Mail draft with the title and link filled in;
+2. the same page → **Hide this writer** → Hide → the feed and the Writers tab without them →
+   **Settings → Hidden writers → Show again** → they're back;
+3. signed in as admin: **Studio → Sites** → set the demo site to **Hidden**, then the Writers
+   tab without it; set it back to **Visible**;
+4. **Studio → Works** → **Delete** on a demo work → it's gone.
+
+The "within 24 hours" line is a promise you are making to Apple; change the number if you
+want a different one, but Apple expects a stated turnaround.
+
+### Order of operations (from "Publishing an app to the App Store: the steps we followed")
+
+1. **You, once:** `eas build --platform ios --profile production`, interactively. Sign in
+   with your Apple ID and the two-factor code, and when asked about the distribution
+   certificate choose **reuse the existing one** (the account is at Apple's limit of three).
+   This also registers the bundle identifier `com.sailendra.darbha.app`.
+2. **You, while it queues:** App Store Connect → Apps → **+** → New App: iOS, name `Darbha`,
+   the bundle identifier from the dropdown, any SKU (e.g. `darbha-ios`). Copy the ten-digit
+   **Apple ID** from App Information into `eas.json` as `submit.production.ios.ascAppId`.
+3. **You:** `eas submit --platform ios --profile production --latest`. If the terminal
+   freezes at "Submitting", check the Submissions page on expo.dev before running it again.
+   Read Apple's email after processing (5–10 minutes).
+4. **You, on your iPhone:** TestFlight → internal group → install. Check: the feed loads (so
+   the build talks to api.darbha.info), Studio sign-in with the demo account, choosing a
+   cover photo (the permission prompt reads "Darbha uses your photos for cover images and
+   your site photo."), Report a concern opens Mail, Hide this writer and Show again both
+   work, Open on the web opens Safari, and Settings → Delete my account → Request, then
+   Cancel. Record the video above here.
+5. **You:** fill in this file's fields in App Store Connect. Every field must be filled
+   before Submit is enabled.
+6. **You:** version page → Add Build → choose manual or automatic release → Add for Review →
+   Submit for Review. Reply in the review thread if Apple writes back.
 
 ## Google Play Console
 
@@ -132,7 +180,8 @@ Account deletion: signed in, open Settings → Delete my account → Request del
   violence/sexuality/language/controlled substances/gambling: **No** (unless the writing
   says otherwise); users can interact or exchange content: **Yes** — invited writers
   publish works everyone can read; readers can't message; no location sharing; no
-  digital purchases.
+  digital purchases. If asked whether users can report content and block other users:
+  **Yes** to both ("Report a concern" on every work; "Hide this writer").
 - **Target audience:** 13–15, 16–17 and 18+ (not under 13, which keeps it out of the
   Families programme). "Appeals to children?" → No.
 - **News app:** No · **Government app:** No · **Financial features:** none · **Health:** none
@@ -174,5 +223,7 @@ Create this yourself (passwords stay with you):
 2. Set the password from the invitation email.
 3. In Studio → Sites (or the web admin → Sites), set the site to **Hidden** so it never
    appears in the app, the feed or on darbha.info.
-4. Put the email and password into App Store Connect (App Review information) and Play
+4. Sign in as that account and publish two or three sample works and fill in the site
+   profile. A reviewer who meets an empty Studio can't tell whether it works.
+5. Put the email and password into App Store Connect (App Review information) and Play
    Console (App access). Don't commit them anywhere.
