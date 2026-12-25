@@ -128,8 +128,9 @@ a screen recording from the TestFlight build on your iPhone, about a minute, sho
 1. a work page → **Report a concern** → the Mail draft with the title and link filled in;
 2. the same page → **Hide this writer** → Hide → the feed and the Writers tab without them →
    **Settings → Hidden writers → Show again** → they're back;
-3. signed in as admin: **Studio → Sites** → set the demo site to **Hidden**, then the Writers
-   tab without it; set it back to **Visible**;
+3. signed in as admin: **Studio → Sites** → set the demo site to **Visible** and show it in
+   the Writers tab, then set it to **Hidden** and show the Writers tab without it. Leave it
+   Hidden: the notes above tell the reviewer the demo site is hidden;
 4. **Studio → Works** → **Delete** on a demo work → it's gone.
 
 The "within 24 hours" line is a promise you are making to Apple; change the number if you
@@ -147,12 +148,22 @@ want a different one, but Apple expects a stated turnaround.
 3. **You:** `eas submit --platform ios --profile production --latest`. If the terminal
    freezes at "Submitting", check the Submissions page on expo.dev before running it again.
    Read Apple's email after processing (5–10 minutes).
-4. **You, on your iPhone:** TestFlight → internal group → install. Check: the feed loads (so
-   the build talks to api.darbha.info), Studio sign-in with the demo account, choosing a
-   cover photo (the permission prompt reads "Darbha uses your photos for cover images and
-   your site photo."), Report a concern opens Mail, Hide this writer and Show again both
-   work, Open on the web opens Safari, and Settings → Delete my account → Request, then
-   Cancel. Record the video above here.
+4. **You, on your iPhone:** TestFlight → internal group → install. Create the demo account
+   first (see "Demo account" below): the Studio checks and the video need it. Check:
+   - the feed loads, so the build talks to api.darbha.info;
+   - the Studio tab shows the sign-in form. "Sign-in isn't set up in this build" means the
+     build has no Supabase values: a `production` build reads EAS's production environment,
+     so the two values have to be there, and then it takes a new build;
+   - Studio sign-in with the demo account;
+   - choosing a cover photo. The system photo picker opens with no permission prompt,
+     because the app only ever opens the picker. If iOS does ask, the prompt reads "Darbha
+     uses your photos for cover images and your site photo.";
+   - Report a concern opens a mail draft (the phone's mail app needs an account signed in);
+   - Hide this writer and Show again both work;
+   - Open on the web opens Safari;
+   - Settings → Delete my account → Request deletion, then Cancel deletion request.
+
+   Record the video above here.
 5. **You:** fill in this file's fields in App Store Connect. Every field must be filled
    before Submit is enabled.
 6. **You:** version page → Add Build → choose manual or automatic release → Add for Review →
