@@ -138,7 +138,9 @@ export function WorkEditor({ work }: { work?: Work }) {
       title: String(form.get("title")),
       type: String(form.get("type")) as WorkType,
       lang: String(form.get("lang") || "en"),
-      excerpt: String(form.get("excerpt") || "") || undefined,
+      // Omitted when empty, but clearing an existing one must be explicit —
+      // null clears it (undefined is dropped from the JSON, which keeps the old one).
+      excerpt: String(form.get("excerpt") || "").trim() || (work?.excerpt ? null : undefined),
       body: String(form.get("body") || ""),
       tags: String(form.get("tags") || "")
         .split(",")
